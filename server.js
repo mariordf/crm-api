@@ -9,7 +9,11 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 // Middlewares
-app.use(cors()); // libera acesso de qualquer origem (bom pra testes com Lovable)
+app.use(
+  cors({
+    origin: "*", // libera geral (bom pra testes com Lovable)
+  })
+);
 app.use(express.json()); // permite receber JSON no body
 
 // "Banco de dados" em memória (só para testes)
@@ -20,7 +24,7 @@ let clientes = [
     telefone: "5599999999",
     canalPreferido: "whatsapp",
     tags: ["lead", "prioridade-alta"],
-    criadoEm: new Date().toISOString()
+    criadoEm: new Date().toISOString(),
   },
   {
     id: 2,
@@ -28,8 +32,8 @@ let clientes = [
     telefone: "5598888888",
     canalPreferido: "instagram",
     tags: ["cliente"],
-    criadoEm: new Date().toISOString()
-  }
+    criadoEm: new Date().toISOString(),
+  },
 ];
 
 let mensagens = [
@@ -44,8 +48,8 @@ let mensagens = [
     classificacao: {
       categoria: "suporte",
       sentimento: "neutro",
-      prioridade: "media"
-    }
+      prioridade: "media",
+    },
   },
   {
     id: 2,
@@ -55,8 +59,8 @@ let mensagens = [
     direcao: "entrada",
     status: "novo",
     criadoEm: new Date().toISOString(),
-    classificacao: null
-  }
+    classificacao: null,
+  },
 ];
 
 let fluxos = [
@@ -66,12 +70,22 @@ let fluxos = [
     tipo: "ia", // ia | manual
     ativo: true,
     passos: [
-      { ordem: 1, tipo: "mensagem-fixa", conteudo: "Olá, sou o assistente virtual, como posso ajudar?" },
-      { ordem: 2, tipo: "ia", conteudo: "Usar IA para responder dúvidas gerais." }
+      {
+        ordem: 1,
+        tipo: "mensagem-fixa",
+        conteudo: "Olá, sou o assistente virtual, como posso ajudar?",
+      },
+      { ordem: 2, tipo: "ia", conteudo: "Usar IA para responder dúvidas gerais." },
     ],
-    criadoEm: new Date().toISOString()
-  }
+    criadoEm: new Date().toISOString(),
+  },
 ];
+
+// Estado mockado do QR (pra Lovable)
+let qrState = {
+  qr: null, // aqui no futuro você coloca o QR real, se tiver
+  status: "ready", // ou "qr_ready" quando houver QR pra escanear
+};
 
 // ================== ROTAS BÁSICAS / STATUS ==================
 
@@ -79,7 +93,7 @@ let fluxos = [
 app.get("/ping", (req, res) => {
   res.json({
     ok: true,
-    message: "API do CRM está respondendo!"
+    message: "API do CRM está respondendo!",
   });
 });
 
@@ -90,8 +104,14 @@ app.get("/status", (req, res) => {
     clientes: clientes.length,
     mensagens: mensagens.length,
     fluxos: fluxos.length,
-    horaServidor: new Date().toISOString()
+    horaServidor: new Date().toISOString(),
   });
+});
+
+// Endpoint de QR para a Lovable
+app.get("/qr", (req, res) => {
+  // Por enquanto é só mock; depois você pode mudar pra trazer um QR real
+  res.json(qrState);
 });
 
 // ================== CLIENTES ==================
@@ -104,7 +124,7 @@ app.get("/clientes", (req, res) => {
 // Buscar cliente por ID
 app.get("/clientes/:id", (req, res) => {
   const id = Number(req.params.id);
-  const cliente = clientes.find(c => c.id === id);
+  const cliente = clientes.find((c) => c.id === id);
   if (!cliente) {
     return res.status(404).json({ error: "Cliente não encontrado" });
   }
@@ -127,7 +147,7 @@ app.post("/clientes", (req, res) => {
     telefone,
     canalPreferido: canalPreferido || "whatsapp",
     tags: tags || [],
-    criadoEm: new Date().toISOString()
+    criadoEm: new Date().toISOString(),
   };
 
   clientes.push(novoCliente);
@@ -137,7 +157,7 @@ app.post("/clientes", (req, res) => {
 // Atualizar cliente
 app.put("/clientes/:id", (req, res) => {
   const id = Number(req.params.id);
-  const index = clientes.findIndex(c => c.id === id);
+  const index = clientes.findIndex((c) => c.id === id);
 
   if (index === -1) {
     return res.status(404).json({ error: "Cliente não encontrado" });
@@ -149,7 +169,7 @@ app.put("/clientes/:id", (req, res) => {
     nome: nome ?? clientes[index].nome,
     telefone: telefone ?? clientes[index].telefone,
     canalPreferido: canalPreferido ?? clientes[index].canalPreferido,
-    tags: tags ?? clientes[index].tags
+    tags: tags ?? clientes[index].tags,
   };
 
   res.json(clientes[index]);
@@ -158,7 +178,7 @@ app.put("/clientes/:id", (req, res) => {
 // Deletar cliente
 app.delete("/clientes/:id", (req, res) => {
   const id = Number(req.params.id);
-  const index = clientes.findIndex(c => c.id === id);
+  const index = clientes.findIndex((c) => c.id === id);
 
   if (index === -1) {
     return res.status(404).json({ error: "Cliente não encontrado" });
@@ -176,13 +196,13 @@ app.get("/mensagens", (req, res) => {
   let resultado = [...mensagens];
 
   if (clienteId) {
-    resultado = resultado.filter(m => String(m.clienteId) === String(clienteId));
+    resultado = resultado.filter((m) => String(m.clienteId) === String(clienteId));
   }
   if (status) {
-    resultado = resultado.filter(m => m.status === status);
+    resultado = resultado.filter((m) => m.status === status);
   }
   if (canal) {
-    resultado = resultado.filter(m => m.canal === canal);
+    resultado = resultado.filter((m) => m.canal === canal);
   }
 
   res.json(resultado);
@@ -196,7 +216,7 @@ app.post("/mensagens", (req, res) => {
     return res.status(400).json({ error: "clienteId e texto são obrigatórios" });
   }
 
-  const cliente = clientes.find(c => c.id === Number(clienteId));
+  const cliente = clientes.find((c) => c.id === Number(clienteId));
   if (!cliente) {
     return res.status(404).json({ error: "Cliente não encontrado" });
   }
@@ -211,7 +231,7 @@ app.post("/mensagens", (req, res) => {
     direcao: direcao || "saida", // por padrão saída
     status: "novo",
     criadoEm: new Date().toISOString(),
-    classificacao: null
+    classificacao: null,
   };
 
   mensagens.push(novaMensagem);
@@ -223,7 +243,7 @@ app.put("/mensagens/:id/status", (req, res) => {
   const id = Number(req.params.id);
   const { status } = req.body;
 
-  const msgIndex = mensagens.findIndex(m => m.id === id);
+  const msgIndex = mensagens.findIndex((m) => m.id === id);
   if (msgIndex === -1) {
     return res.status(404).json({ error: "Mensagem não encontrada" });
   }
@@ -237,7 +257,7 @@ app.post("/mensagens/:id/classificar", (req, res) => {
   const id = Number(req.params.id);
   const { categoria, sentimento, prioridade } = req.body;
 
-  const msgIndex = mensagens.findIndex(m => m.id === id);
+  const msgIndex = mensagens.findIndex((m) => m.id === id);
   if (msgIndex === -1) {
     return res.status(404).json({ error: "Mensagem não encontrada" });
   }
@@ -245,7 +265,7 @@ app.post("/mensagens/:id/classificar", (req, res) => {
   mensagens[msgIndex].classificacao = {
     categoria: categoria || "geral",
     sentimento: sentimento || "neutro",
-    prioridade: prioridade || "baixa"
+    prioridade: prioridade || "baixa",
   };
 
   res.json(mensagens[msgIndex]);
@@ -262,7 +282,7 @@ app.post("/webhook/mensagens", (req, res) => {
   }
 
   // Procura cliente por telefone, se não existir cria
-  let cliente = clientes.find(c => c.telefone === telefone);
+  let cliente = clientes.find((c) => c.telefone === telefone);
   if (!cliente) {
     const novoId = clientes.length ? clientes[clientes.length - 1].id + 1 : 1;
     cliente = {
@@ -271,7 +291,7 @@ app.post("/webhook/mensagens", (req, res) => {
       telefone,
       canalPreferido: canal || "whatsapp",
       tags: ["auto-criado"],
-      criadoEm: new Date().toISOString()
+      criadoEm: new Date().toISOString(),
     };
     clientes.push(cliente);
   }
@@ -286,7 +306,7 @@ app.post("/webhook/mensagens", (req, res) => {
     direcao: "entrada",
     status: "novo",
     criadoEm: new Date().toISOString(),
-    classificacao: null
+    classificacao: null,
   };
 
   mensagens.push(novaMensagem);
@@ -294,7 +314,7 @@ app.post("/webhook/mensagens", (req, res) => {
   res.status(201).json({
     recebido: true,
     cliente,
-    mensagem: novaMensagem
+    mensagem: novaMensagem,
   });
 });
 
@@ -303,7 +323,6 @@ app.post("/webhook/mensagens", (req, res) => {
 app.post("/ia/responder", async (req, res) => {
   const { mensagem, contexto, modelo } = req.body;
 
-  // Aqui você coloca sua chave da IA (OpenAI, Gemini, etc.)
   const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
 
   // Modo teste: se não tiver chave, devolve resposta fake
@@ -312,41 +331,44 @@ app.post("/ia/responder", async (req, res) => {
       modo: "teste",
       resposta: `IA (fake): você mandou "${mensagem}". Aqui entraria a resposta real da IA.`,
       modeloUsado: modelo || "gpt-4.1-mini",
-      contextoRecebido: contexto || null
+      contextoRecebido: contexto || null,
     });
   }
 
   try {
-    // Exemplo de chamada para OpenAI (ajuste conforme a API que você usar)
     const response = await axios.post(
       "https://api.openai.com/v1/chat/completions",
       {
         model: modelo || "gpt-4.1-mini",
         messages: [
-          { role: "system", content: contexto || "Você é um assistente de atendimento ao cliente." },
-          { role: "user", content: mensagem }
-        ]
+          {
+            role: "system",
+            content: contexto || "Você é um assistente de atendimento ao cliente.",
+          },
+          { role: "user", content: mensagem },
+        ],
       },
       {
         headers: {
           Authorization: `Bearer ${OPENAI_API_KEY}`,
-          "Content-Type": "application/json"
-        }
+          "Content-Type": "application/json",
+        },
       }
     );
 
-    const textoResposta = response.data.choices?.[0]?.message?.content ?? "Não consegui gerar resposta.";
+    const textoResposta =
+      response.data.choices?.[0]?.message?.content ?? "Não consegui gerar resposta.";
 
     res.json({
       modo: "producao",
       resposta: textoResposta,
-      modeloUsado: modelo || "gpt-4.1-mini"
+      modeloUsado: modelo || "gpt-4.1-mini",
     });
   } catch (error) {
     console.error("Erro ao chamar IA:", error.response?.data || error.message);
     res.status(500).json({
       error: "Erro ao chamar serviço de IA",
-      detalhes: error.response?.data || error.message
+      detalhes: error.response?.data || error.message,
     });
   }
 });
@@ -361,7 +383,7 @@ app.get("/fluxos", (req, res) => {
 // Buscar fluxo por ID
 app.get("/fluxos/:id", (req, res) => {
   const id = Number(req.params.id);
-  const fluxo = fluxos.find(f => f.id === id);
+  const fluxo = fluxos.find((f) => f.id === id);
   if (!fluxo) {
     return res.status(404).json({ error: "Fluxo não encontrado" });
   }
@@ -384,7 +406,7 @@ app.post("/fluxos", (req, res) => {
     tipo: tipo || "ia",
     ativo: ativo ?? true,
     passos: passos || [],
-    criadoEm: new Date().toISOString()
+    criadoEm: new Date().toISOString(),
   };
 
   fluxos.push(novoFluxo);
